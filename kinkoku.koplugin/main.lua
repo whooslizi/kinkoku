@@ -451,7 +451,7 @@ function Kinkoku:addRepo()
                 self:online(function()
                     local r, err = self:run({ "repo", "add", url }, _("Loading…"))
                     if not r then return err end
-                    self:showInstall()
+                    self:showInstall(true)
                 end)
             end },
         } },
@@ -460,8 +460,16 @@ function Kinkoku:addRepo()
     dialog:onShowKeyboard()
 end
 
-function Kinkoku:showInstall()
-    self:task(function()
+-- fresh: the lists were just fetched (by Add source list), so skip downloading them again
+function Kinkoku:showInstall(fresh)
+    self:online(function()
+        if not fresh then
+            local r, rerr = self:run({ "repo", "refresh" }, _("Checking for new sources…"))
+            if not r then return rerr end
+            if #list(r.errors) > 0 then
+                UIManager:show(InfoMessage:new{ text = table.concat(r.errors, "\n"), timeout = 3 })
+            end
+        end
         local entries, err = self:run({ "repo", "list" }, _("Loading…"))
         if not entries then return err end
         if #list(entries) == 0 then
@@ -471,9 +479,15 @@ function Kinkoku:showInstall()
         local items = {}
         for __, e in ipairs(list(entries)) do
             local installed = type(e.installed) == "number" and e.installed > 0
+            local status = ""
+            if installed and type(e.version) == "number" and e.version > e.installed then
+                status = T(_("update to v%1"), e.version) .. " · "
+            elseif installed then
+                status = _("installed") .. " · "
+            end
             table.insert(items, {
                 text = e.name,
-                mandatory = (installed and _("installed") .. " · " or "") .. table.concat(list(e.languages), ", "),
+                mandatory = status .. table.concat(list(e.languages), ", "),
                 callback = function()
                     self:online(function()
                         local r, ierr = self:run({ "repo", "install", e.id }, _("Loading…"))

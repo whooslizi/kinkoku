@@ -11,6 +11,8 @@ offline. Fewer features, lower battery use.
 
 - [DOCS.md](DOCS.md): how the repo fits together (the binary, the plugin, downloads, state on disk,
   releases, tests), for anyone who wants to understand or change kinkoku without reading every file.
+- [DEVELOPER.md](DEVELOPER.md): setup, rules, how to add commands, host functions and plugin screens,
+  testing, device debugging and releases.
 - [docs/abi.md](docs/abi.md): every host function an Aidoku source can call, and which ones kinkoku
   implements.
 - [docs/migration.md](docs/migration.md): moving your manga over from Rakuyomi or another reader.
@@ -64,7 +66,7 @@ JavaScript (WebView) are listed as unsupported. See
 ## CLI
 
 ```
-kinkoku repo add <url> | repo list | repo install <id> | repo update
+kinkoku repo add <url> | repo refresh | repo list | repo install <id> | repo update
 kinkoku list
 kinkoku search <src> <query> [--page N] [--filters JSON]
 kinkoku search-all <query>

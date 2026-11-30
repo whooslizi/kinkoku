@@ -23,7 +23,7 @@ var version = "dev"
 
 const usage = `kinkoku ` + "%s" + ` — Aidoku sources for KOReader
 
-  repo add <url> | repo list | repo install <id> | repo update
+  repo add <url> | repo refresh | repo list | repo install <id> | repo update
   list
   search <src> <query> [--page N] [--filters JSON]
   search-all <query>
@@ -217,10 +217,16 @@ func (x *app) repo(ctx context.Context, sub string, a args) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"id": a.pos[1], "version": inst.Version, "supported": len(inst.Unsupported) == 0, "unsupported": inst.Unsupported}, nil
+	case "refresh":
+		rs, errs, err := x.repos.Refresh()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"repos": len(rs), "errors": errs}, nil
 	case "update":
 		return x.repos.Update(ctx)
 	}
-	return nil, errors.New("usage: repo add <url> | repo list | repo install <id> | repo update")
+	return nil, errors.New("usage: repo add <url> | repo refresh | repo list | repo install <id> | repo update")
 }
 
 func (x *app) open(ctx context.Context, id string) (*source.Source, error) {

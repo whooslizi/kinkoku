@@ -250,12 +250,13 @@ func (m *Manager) List() ([]InstalledSource, error) {
 	return out, nil
 }
 
-func (m *Manager) Update(ctx context.Context) (map[string]any, error) {
-	rs, err := m.Repos()
-	if err != nil {
-		return nil, err
+// Refresh downloads every source list again, so new sources and versions show up. A list that
+// fails keeps its cached copy; its error is returned in errs.
+func (m *Manager) Refresh() (rs []Repo, errs []string, err error) {
+	if rs, err = m.Repos(); err != nil {
+		return nil, nil, err
 	}
-	errs := []string{}
+	errs = []string{}
 	for i, r := range rs {
 		nr, err := m.fetch(r.URL)
 		if err != nil {
@@ -264,7 +265,12 @@ func (m *Manager) Update(ctx context.Context) (map[string]any, error) {
 		}
 		rs[i] = nr
 	}
-	if err := store.WriteJSON(m.reposPath(), rs); err != nil {
+	return rs, errs, store.WriteJSON(m.reposPath(), rs)
+}
+
+func (m *Manager) Update(ctx context.Context) (map[string]any, error) {
+	rs, errs, err := m.Refresh()
+	if err != nil {
 		return nil, err
 	}
 	installed, err := m.List()
@@ -273,16 +279,21 @@ func (m *Manager) Update(ctx context.Context) (map[string]any, error) {
 	}
 	updated := []string{}
 	for _, s := range installed {
+		best, from := Entry{Version: s.Version}, Repo{}
 		for _, r := range rs {
 			for _, e := range r.Sources {
-				if e.ID == s.ID && e.Version > s.Version {
-					if _, err := m.install(ctx, r, e); err != nil {
-						errs = append(errs, s.ID+": "+err.Error())
-					} else {
-						updated = append(updated, s.ID)
-					}
+				if e.ID == s.ID && e.Version > best.Version {
+					best, from = e, r
 				}
 			}
+		}
+		if from.URL == "" {
+			continue
+		}
+		if _, err := m.install(ctx, from, best); err != nil {
+			errs = append(errs, s.ID+": "+err.Error())
+		} else {
+			updated = append(updated, s.ID)
 		}
 	}
 	return map[string]any{"updated": updated, "errors": errs}, nil
