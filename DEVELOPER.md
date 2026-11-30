@@ -106,7 +106,7 @@ Every command follows the same rules. The plugin depends on all of them.
 | `search-all <query>` | results from every supported source |
 | `listing <src> <listingId> [--page N]` | a manga page result |
 | `manga <src> <mangaKey>` | manga details, chapters, and the local index entries |
-| `download <src> <manga> <chapter...> --out <dir> [--eink] [--dither] [--maxw --maxh] [--conc N] [--flat]` | per-chapter results; progress `{"ch","p","n"}` on stderr |
+| `download <src> <manga> <chapter...> --out <dir> [--eink] [--dither] [--maxw --maxh] [--conc N] [--flat] [--source-tag]` | per-chapter results; progress `{"ch","p","n"}` on stderr |
 | `index list` / `index rm <rel> [--out]` / `index move <from> <to>` | the download index |
 | `settings get <src> [key]` / `settings set <src> <key> <value>` | source settings (`defaults.json`) |
 | `cookies import <file>` / `cookies clear` | Netscape cookies.txt import |
@@ -172,7 +172,7 @@ Lua (plugin):
 - Every new UI string needs a Vietnamese entry in `kinkoku_l10n.lua`.
 - Plugin settings live in KOReader's `settings/kinkoku.lua`: read with `self:setting(key, default)`,
   write with `self:save(key, value)`. Current keys: `folder`, `eink`, `dither`, `manga_folders`,
-  `wifi_off`, `reading_direction`, `view_mode`, `concurrency`, `flaresolverr`, `library`,
+  `source_tag`, `wifi_off`, `reading_direction`, `view_mode`, `concurrency`, `flaresolverr`, `library`,
   `chapter_order`.
 
 ## 6. How to make common changes

@@ -42,7 +42,7 @@ type chapterResult struct {
 }
 
 func (x *app) download(ctx context.Context, a args) (any, error) {
-	const use = "download <src> <mangaKey> <chapterKey...> --out <folder> [--eink] [--dither] [--maxw N --maxh N] [--conc N] [--flat]"
+	const use = "download <src> <mangaKey> <chapterKey...> --out <folder> [--eink] [--dither] [--maxw N --maxh N] [--conc N] [--flat] [--source-tag]"
 	if err := a.need(3, use); err != nil {
 		return nil, err
 	}
@@ -94,7 +94,12 @@ func (x *app) download(ctx context.Context, a args) (any, error) {
 	}
 	// --flat saves chapters straight into the folder, named "<Manga> - <chapter>.cbz", without a cover
 	flat := a.flags["flat"] == "true"
-	mangaDir := cbz.Sanitize(title)
+	// --source-tag names it "<Manga> [<Source>]", so the same manga from two sources stays apart
+	label := title
+	if a.flags["source-tag"] == "true" {
+		label += " [" + s.Info.Info.Name + "]"
+	}
+	mangaDir := cbz.Sanitize(label)
 	if flat {
 		mangaDir = ""
 	}
@@ -132,7 +137,7 @@ func (x *app) download(ctx context.Context, a args) (any, error) {
 			}
 			name := cbz.ChapterName(ch.Number, ch.Title, ch.Key)
 			if flat {
-				name = cbz.FlatName(title, ch.Number, ch.Title, ch.Key)
+				name = cbz.FlatName(label, ch.Number, ch.Title, ch.Key)
 			}
 			rel := filepath.ToSlash(filepath.Join(mangaDir, uniqueName(ix, src, m.Key, mangaDir, name, ch.Key)+".cbz"))
 			var err error
