@@ -846,6 +846,10 @@ function Kinkoku:settingsItems()
             self:save("view_mode", self:setting("view_mode", "page") == "continuous" and "page" or "continuous")
             self:update(self.settings_menu, self:settingsItems())
         end },
+        { text = _("Page fit"), mandatory = self:setting("zoom_mode", "page") == "pagewidth" and _("Width") or _("Full"), callback = function()
+            self:save("zoom_mode", self:setting("zoom_mode", "page") == "pagewidth" and "page" or "pagewidth")
+            self:update(self.settings_menu, self:settingsItems())
+        end },
         { text = _("Reading direction"), mandatory = self:setting("reading_direction", "ltr") == "rtl" and _("Right to left") or _("Left to right"), callback = function()
             self:save("reading_direction", self:setting("reading_direction", "ltr") == "rtl" and "ltr" or "rtl")
             self:update(self.settings_menu, self:settingsItems())
@@ -1000,6 +1004,10 @@ function Kinkoku:onReaderReady()
         self.ui.document.configurable.page_scroll = continuous and 1 or 0
         view:recalculate()
         self.ui:handleEvent(Event:new("InitScrollPageStates"))
+    end
+    local zoom = self:setting("zoom_mode", "page")
+    if self.ui.paging and self.ui.zoom and self.ui.zoom.zoom_mode ~= zoom then
+        self.ui:handleEvent(Event:new("SetZoomMode", zoom))
     end
 end
 
