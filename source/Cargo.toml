@@ -1,0 +1,15 @@
+[package]
+name = "kinkoku-source"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kinkoku-abi.workspace = true
+kinkoku-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+
+[dev-dependencies]
+kinkoku-cbz.workspace = true

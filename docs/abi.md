@@ -22,7 +22,7 @@ There is no `json` module in the current ABI: aidoku-rs parses JSON inside the w
 
 Status: done, partial, stub (logs `unimplemented`, returns -1), or unsupported (by design).
 
-## env: `Imports/Env.swift` -> `abi/std.go`
+## env: `Imports/Env.swift` -> `abi/src/std_env.rs`
 
 | name | signature | status | notes |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Status: done, partial, stub (logs `unimplemented`, returns -1), or unsupported (
 | sleep | `(seconds i32) -> ()` | done | |
 | send_partial_result | `(ptr) -> ()` | done | ignored: the final result carries the same data |
 
-## std: `Imports/Std.swift` -> `abi/std.go`, `abi/date.go`
+## std: `Imports/Std.swift` -> `abi/src/std_env.rs`, `abi/src/date.rs`
 
 Errors: -1 invalid descriptor, -2 invalid buffer size, -3 failed memory write, -4 invalid string, -5 invalid date string.
 
@@ -44,7 +44,7 @@ Errors: -1 invalid descriptor, -2 invalid buffer size, -3 failed memory write, -
 | utc_offset | `() -> i64` | done | seconds, sign as in Swift (`-secondsFromGMT`) |
 | parse_date | `(str, len, fmt, len, locale, len, tz, len) -> f64` | partial | ICU patterns (y M L d H k h K m s S a E Z X x z O, quotes). Month names: en, es, it, fr, pt, de, id; other locales parse numeric dates only |
 
-## net: `Imports/Net.swift` -> `abi/net.go`
+## net: `Imports/Net.swift` -> `abi/src/net.rs`, `abi/src/http.rs`
 
 Errors: -1 invalid descriptor, -2 invalid string, -3 invalid method, -4 invalid URL, -5 invalid HTML,
 -6 invalid buffer size, -7 missing data, -8 missing response, -9 missing URL, -10 request error,
@@ -68,9 +68,10 @@ Errors: -1 invalid descriptor, -2 invalid string, -3 invalid method, -4 invalid 
 | html | `(rid) -> rid` | done | base URI = final URL |
 | set_rate_limit | `(permits, period, unit) -> ()` | done | unit 0 s, 1 min, 2 h |
 
-## html: `Imports/Html.swift` -> `abi/html.go`
+## html: `Imports/Html.swift` -> `abi/src/html/`
 
-Parsing is golang.org/x/net/html; selectors are andybalholm/cascadia with jsoup extensions rewritten:
+Parsing is html5ever; selectors are the `selectors` crate set up to match cascadia (the Go library
+kinkoku used before), plus `:contains`/`:containsOwn`, with jsoup extensions rewritten:
 `:eq(n)`, `:lt(n)`, `:gt(n)` and unquoted attribute values (`[href^=/a?b]`). Text follows
 jsoup/SwiftSoup (whitespace normalized, block elements and `<br>` separate words). `html()`/`outer_html`
 are not pretty-printed.
@@ -120,7 +121,7 @@ Kinds (`kind`): 0 unknown, 1 node, 2 text, 3 data (script/style text), 4 comment
 | untrimmed_text | `(rid) -> rid` | done | |
 | html | `(rid) -> rid` | done | inner HTML |
 
-## defaults: `Imports/Defaults.swift` -> `abi/defaults.go`
+## defaults: `Imports/Defaults.swift` -> `abi/src/defaults.rs`
 
 Stored per source in `<data>/sources/<id>/defaults.json`. Defaults from `settings.json` (plus the
 implicit `languages`/`language` and `url` settings) are registered, not written.
@@ -133,9 +134,9 @@ Value kinds: 0 data, 1 bool, 2 int (i32), 3 float (f32), 4 string, 5 string arra
 | get | `(key, len) -> rid` | done | postcard-encoded value; data is returned raw |
 | set | `(key, len, kind, value ptr) -> i32` | done | value is a `[len][cap][payload]` buffer |
 
-## canvas: `Imports/Canvas.swift` -> `abi/canvas.go`
+## canvas: `Imports/Canvas.swift` -> `abi/src/canvas.rs`
 
-Enough for page descrambling. Images are decoded Go images; contexts are RGBA with an affine transform
+Enough for page descrambling. Images are decoded to premultiplied RGBA; contexts are RGBA with an affine transform
 (translate -> scale -> rotate, as CoreGraphics composes them).
 
 Errors: -1 invalid context, -2 invalid image pointer, -3 invalid image, -4 invalid source rect,
@@ -169,11 +170,11 @@ Errors: -1 invalid context, -2 invalid image pointer, -3 invalid image, -4 inval
 
 Sources that import anything from `js` are marked `"supported": false` by `kinkoku list` and refuse to run.
 
-## Exports kinkoku calls: `Interpreter.swift` -> `source/source.go`
+## Exports kinkoku calls: `Interpreter.swift` -> `source/src/lib.rs`
 
 | export | args | result | used by |
 |---|---|---|---|
-| start | – | – | every run |
+| start | – | – | once, right before the first other export (see below) |
 | get_search_manga_list | query (raw string rid), page i32, filters rid (`Vec<FilterValue>`) | `MangaPageResult` | `search` |
 | get_manga_list | listing rid, page i32 | `MangaPageResult` | `listing` |
 | get_listings | – | `Vec<Listing>` | `listing` (dynamic listings) |
@@ -186,3 +187,9 @@ Sources that import anything from `js` are marked `"supported": false` by `kinko
 Not called (out of scope): `get_home`, `get_filters`, `get_settings`, `process_cover_image`,
 `get_page_description`, `get_alternate_covers`, `get_base_url`, `handle_notification`,
 `handle_deep_link`, `handle_basic_login`, `handle_web_login`, `handle_key_migration`.
+
+The wasm is compiled lazily (wasmi translates a function the first time it runs) and instantiated,
+with `start` called, only before the first export call. `search`, `search-all`, `listing`, `manga`
+and `download` instantiate the source; `list`, `repo`, `settings`, `index`, `cookies` and `update`
+never do, and neither does a `download` whose chapters are all indexed and on disk. Memory is
+capped at 128 MiB per source.

@@ -729,9 +729,18 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
         if not self:setting("manga_folders", true) then table.insert(args, "--flat") end
         if self:setting("source_tag", false) then table.insert(args, "--source-tag") end
 
+        local net_done = false
         local r, err = self:run(args, _("Downloading…"), function(line)
             local ok, p = pcall(JSON.decode, line)
-            if ok and type(p) == "table" and p.p then
+            if not ok or type(p) ~= "table" then return end
+            -- "net":"done" is on the line printed once the last byte has arrived and on every line
+            -- after it, so the ticker sees it even when it only reads the last line. What follows
+            -- (image conversion, writing the CBZ) needs no network.
+            if p.net == "done" and not net_done then
+                net_done = true
+                self:restoreWifi(wifi_was_on)
+            end
+            if p.p then
                 return T(_("Chapter %1/%2, page %3/%4"), index[p.ch] or "?", #keys, p.p, p.n)
             end
         end)

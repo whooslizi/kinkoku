@@ -1,0 +1,15 @@
+kinkoku v0.0.1 — Aidoku sources for KOReader
+
+  repo add <url> | repo refresh | repo list | repo install <id> | repo update
+  list
+  search <src> <query> [--page N] [--filters JSON]
+  search-all <query>
+  listing <src> <listingId> [--page N]
+  manga <src> <mangaKey>
+  download <src> <mangaKey> <chapterKey...> --out <folder> [--eink] [--dither] [--maxw 1072 --maxh 1448] [--conc 2] [--flat] [--source-tag]
+  index list | index rm <relPath> [--out <folder>] | index move <fromFolder> <toFolder>
+  settings get <src> [key] | settings set <src> <key> <value>
+  cookies import <file> | cookies clear
+  update [--plugin <dir>]   check for (and install) the latest release
+
+Global: --data <dir> (or KINKOKU_DATA). Env: KINKOKU_FLARESOLVERR, KINKOKU_LANG.

@@ -1,0 +1,23 @@
+[package]
+name = "kinkoku-abi"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kinkoku-store.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+html5ever = "0.40"
+markup5ever = "0.40"
+selectors = "0.43"
+cssparser = "0.38"
+precomputed-hash = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip", "brotli"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+kinkoku-eink.workspace = true
+png = "0.18"
+libc.workspace = true

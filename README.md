@@ -4,7 +4,7 @@ A scrappy rewrite of the Aidoku integration for KOReader: read [Aidoku](https://
 sources on your Kindle, download chapters as small CBZs into a folder you choose, and read them
 offline. Fewer features, lower battery use.
 
-- `kinkoku`: one static Go binary. It runs one command, prints JSON and exits. No daemon, no database.
+- `kinkoku`: one static Rust binary. It runs one command, prints JSON and exits. No daemon, no database.
 - `kinkoku.koplugin`: a KOReader plugin that calls the binary and shows text-only, e-ink friendly menus.
 
 ## Documentation
@@ -16,6 +16,7 @@ offline. Fewer features, lower battery use.
 - [docs/abi.md](docs/abi.md): every host function an Aidoku source can call, and which ones kinkoku
   implements.
 - [docs/migration.md](docs/migration.md): moving your manga over from Rakuyomi or another reader.
+- [BENCH.md](BENCH.md): the Go and Rust binaries side by side.
 
 ## Install
 
@@ -82,7 +83,10 @@ kinkoku update [--plugin <dir>]
 ```
 
 Output is JSON on stdout; errors exit non-zero with `{"error": "..."}`. `download` prints progress
-lines `{"ch":"<chapterKey>","p":3,"n":20}` on stderr and removes its partial `.cbz.tmp` on SIGTERM.
+lines `{"ch":"<chapterKey>","p":3,"n":20}` on stderr, then `{"net":"done"}` once every page has
+arrived (later lines carry `"net":"done"` too), and removes its partial `.cbz.tmp` on SIGTERM.
+`KINKOKU_TRACE=1` adds `trace ...` lines on stderr: wall and CPU time per phase, HTTP requests,
+connections, bytes and peak memory.
 
 State lives in `--data <dir>` (or `KINKOKU_DATA`, default `~/.kinkoku`) as plain JSON files:
 `repos.json`, `sources/<id>/` (the unpacked source plus `defaults.json`), `cookies.json`, `index.json`.
@@ -98,14 +102,49 @@ Cloudflare/DDoS-Guard 403/503 challenges) and `KINKOKU_LANG` (preferred source l
 ## Build and test
 
 ```sh
-go test ./...                              # unit tests (offline)
-go test -tags e2e ./cmd/kinkoku            # live: install 3 sources, search, download a chapter each
+cargo test --workspace                     # unit tests (offline)
+cargo test -p kinkoku -- --ignored         # live: install 3 sources, search, download a chapter each
 luacheck kinkoku.koplugin
 scripts/build.sh                           # builds kinkoku.koplugin/bin/{armv6,armv7,arm64,x64}/kinkoku
+scripts/compare.sh                         # the Go and Rust binaries against an offline fake site
+scripts/bench.sh                           # the same, timed (see BENCH.md)
 ```
 
 Every push to the default branch runs the tests, builds all architectures and publishes a GitHub
 release with one `kinkoku-<arch>.koplugin.zip` per architecture.
+
+## Rust migration
+
+kinkoku started as a Go binary. It is Rust now. The plugin, the commands, the JSON, the files on
+disk and the release zips did not change; if you only use kinkoku, the one thing you should notice
+is your battery.
+
+Why?
+
+1. **For the meme.** A manga downloader for a jailbroken Kindle, rewritten in Rust. It was always
+   going to happen.
+2. **It is actually a good thing.** On armv7, the Kindle's architecture (measured under qemu, see
+   [BENCH.md](BENCH.md); not yet timed on a real Kindle):
+   - a 14-page chapter downloads in 5.1 s instead of 8.8 s and uses 40% less CPU;
+   - Wi-Fi can go off after 0.75 s instead of 7.1 s: every page is fetched first, then the images
+     are converted with the radio already off (the plugin listens for `{"net":"done"}`);
+   - browsing (search, a manga's chapter list) takes half the time, and `list` 10 ms instead of 110;
+   - peak memory during a download is 79 MB instead of 104 MB, and the binary is 5.8 MB instead
+     of 10 MB;
+   - a download whose chapters are already on disk answers from the index without starting the
+     source or touching the network.
+
+How we kept it honest:
+
+- The Go output was recorded first (`tests/golden/`), and `scripts/compare.sh` runs both binaries
+  through every command against an offline fake site: same JSON, same state files, same CBZ
+  layout, same pages.
+- Pages decoded from JPEG may differ by one gray level at most: the JPEG decoder's inverse DCT
+  is not Go's. PNG, GIF and WebP pages, and covers, are pixel-identical.
+- Odd Go behaviors were kept on purpose and marked `GO-COMPAT` in the code; DOCS.md lists them.
+- Things that are not the same: CBZ files are a little smaller (different deflate settings, same
+  pixels), HTTPS uses the Mozilla root certificates built into the binary instead of the system's,
+  and error texts that come from the network stack or the operating system are worded differently.
 
 ## Reporting bugs
 
@@ -133,7 +172,12 @@ source name.
   showed Aidoku sources can run on e-readers, and the reference for kinkoku's download behavior.
 - [KOReader](https://github.com/koreader/koreader): the reader kinkoku plugs into.
 - [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr): optional, for sites behind Cloudflare.
-- [wazero](https://wazero.io), [cascadia](https://github.com/andybalholm/cascadia),
+- [wasmi](https://github.com/wasmi-labs/wasmi), [html5ever](https://github.com/servo/html5ever) and
+  [selectors](https://github.com/servo/stylo), [ureq](https://github.com/algesten/ureq) with
+  [rustls](https://github.com/rustls/rustls), [zune-jpeg](https://github.com/etemesi254/zune-image),
+  [png](https://github.com/image-rs/image-png), [image-webp](https://github.com/image-rs/image-webp)
+  and [gif](https://github.com/image-rs/image-gif).
+- Before the Rust migration: [wazero](https://wazero.io), [cascadia](https://github.com/andybalholm/cascadia),
   golang.org/x/net/html and golang.org/x/image.
 
 Not affiliated with Aidoku, Rakuyomi or KOReader.

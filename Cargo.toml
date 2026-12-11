@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = ["store", "cbz", "eink", "abi", "source", "repo", "cmd/kinkoku", "tests/fakesite"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+kinkoku-abi = { path = "abi" }
+kinkoku-source = { path = "source" }
+kinkoku-eink = { path = "eink" }
+kinkoku-cbz = { path = "cbz" }
+kinkoku-store = { path = "store" }
+kinkoku-repo = { path = "repo" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "raw_value"] }
+libc = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Images are the hot path in tests too; unoptimized they make `cargo test` slow.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.fakesite]
+opt-level = 2
