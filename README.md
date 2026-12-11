@@ -45,7 +45,8 @@ updates** fetches the latest GitHub release for the same architecture and instal
   kinkoku doesn't know a next chapter yet, it asks the source for new ones.
 - **Settings**: download folder (default `/mnt/us/manga`; changing it offers to move existing files),
   e-ink optimization, dithering, whether each manga gets its own folder and whether its name ends
-  with the source, Wi-Fi off after downloads,
+  with the source, Wi-Fi off after downloads, logs while downloading (the last lines of the
+  binary's output under the progress),
   reading direction (left to right: swipe left or tap the right side for the next page; right to
   left: the opposite, for manga), pages downloaded at once (tap it to type a number from 1 to 4),
   FlareSolverr host, cookie import, check for updates.

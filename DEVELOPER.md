@@ -190,7 +190,7 @@ Lua (plugin):
 - Every new UI string needs a Vietnamese entry in `kinkoku_l10n.lua`.
 - Plugin settings live in KOReader's `settings/kinkoku.lua`: read with `self:setting(key, default)`,
   write with `self:save(key, value)`. Current keys: `folder`, `eink`, `dither`, `manga_folders`,
-  `source_tag`, `wifi_off`, `reading_direction`, `view_mode`, `concurrency`, `flaresolverr`, `library`,
+  `source_tag`, `wifi_off`, `show_logs`, `reading_direction`, `view_mode`, `concurrency`, `flaresolverr`, `library`,
   `chapter_order`.
 
 ## 6. How to make common changes

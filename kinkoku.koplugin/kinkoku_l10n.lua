@@ -37,6 +37,7 @@ local vi = {
     ["E-ink page optimization"] = "Tối ưu trang cho e-ink",
     ["Dithering"] = "Dithering (khuếch tán điểm)",
     ["Turn Wi-Fi off when done"] = "Tắt Wi-Fi khi xong",
+    ["Show logs while downloading"] = "Hiện nhật ký khi tải",
     ["FlareSolverr host"] = "Máy chủ FlareSolverr",
     ["e.g. http://192.168.1.2:8191 (empty = off)"] = "vd. http://192.168.1.2:8191 (để trống = tắt)",
     ["Save"] = "Lưu",
