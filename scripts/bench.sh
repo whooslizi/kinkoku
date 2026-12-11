@@ -5,7 +5,7 @@
 # (first request to last byte, measured by the site: how long Wi-Fi has to stay on).
 #
 # usage: scripts/bench.sh [x64] [armv7]     (default: both)
-# env:   GO_REF  git revision to build the Go binary from (default: the last one with go.mod)
+# env:   GO_REF  git revision to build the Go binary from (default: origin/go)
 # Needs docker (with qemu for linux/arm/v7), cargo-zigbuild, python3 and Go.
 set -eu
 cd "$(dirname "$0")/.."
@@ -15,12 +15,8 @@ runs=${RUNS:-5}
 mkdir -p "$work/bin" "$work/certs" "$work/out"
 archs=${*:-x64 armv7}
 
-src=$root
-if [ -n "${GO_REF:-}" ] || [ ! -f go.mod ]; then
-	ref=${GO_REF:-$(git rev-list -1 HEAD -- go.mod)^}
-	src=$work/go-src && rm -rf "$src" && mkdir -p "$src"
-	git archive "$ref" | tar -x -C "$src"
-fi
+src=$work/go-src && rm -rf "$src" && mkdir -p "$src"
+git archive "${GO_REF:-origin/go}" | tar -x -C "$src"
 cargo run -q -p fakesite -- gen "$work/certs"
 cp tests/golden/scenario.sh source/testdata/en.tcbscans.aix "$work/bin/"
 

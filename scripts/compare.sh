@@ -6,7 +6,7 @@
 # usage: scripts/compare.sh [--record]
 #   --record   also copy the normalized Go run into tests/golden/expected
 # env: GO_BIN    a Linux Go kinkoku built with -X main.version=v0.0.1 -X main.arch=<arch>
-#      GO_REF    git revision to build the Go binary from (default: the last one with go.mod)
+#      GO_REF    git revision to build the Go binary from (default: origin/go)
 # Needs docker, cargo-zigbuild, python3, and Go unless GO_BIN is given.
 set -eu
 cd "$(dirname "$0")/.."
@@ -28,12 +28,8 @@ cp "target/$target/release/kinkoku" "$work/bin/kinkoku-rust"
 if [ -n "${GO_BIN:-}" ]; then
 	cp "$GO_BIN" "$work/bin/kinkoku-go"
 else
-	src=$root
-	if [ -n "${GO_REF:-}" ] || [ ! -f go.mod ]; then
-		ref=${GO_REF:-$(git rev-list -1 HEAD -- go.mod)^}
-		src=$work/go-src && rm -rf "$src" && mkdir -p "$src"
-		git archive "$ref" | tar -x -C "$src"
-	fi
+	src=$work/go-src && rm -rf "$src" && mkdir -p "$src"
+	git archive "${GO_REF:-origin/go}" | tar -x -C "$src"
 	(cd "$src" && CGO_ENABLED=0 GOOS=linux GOARCH=$goarch go build -trimpath \
 		-ldflags="-s -w -X main.version=v0.0.1 -X main.arch=$arch" -o "$work/bin/kinkoku-go" ./cmd/kinkoku)
 fi

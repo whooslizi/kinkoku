@@ -116,7 +116,7 @@ release with one `kinkoku-<arch>.koplugin.zip` per architecture.
 
 ## Rust migration
 
-kinkoku started as a Go binary. It is Rust now. The plugin, the commands, the JSON, the files on
+kinkoku started as a Go binary. It is Rust now; the Go version lives on the `go` branch. The plugin, the commands, the JSON, the files on
 disk and the release zips did not change; if you only use kinkoku, the one thing you should notice
 is your battery.
 

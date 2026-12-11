@@ -156,7 +156,8 @@ chapter") in KOReader's `settings/kinkoku.lua`.
 
 ## Go compatibility
 
-The binary was ported from Go, and the Go version's output is the contract (`tests/golden/`).
+The binary was ported from Go (kept on the `go` branch), and the Go version's output is the
+contract (`tests/golden/`).
 Where Go behaved oddly, the Rust code does the same on purpose and says so with a `GO-COMPAT`
 comment:
 

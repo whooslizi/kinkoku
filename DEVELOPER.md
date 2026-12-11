@@ -30,7 +30,7 @@ Requirements:
   arm-unknown-linux-musleabi aarch64-unknown-linux-musl x86_64-unknown-linux-musl` and
   [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) with zig for release builds.
 - Docker (with qemu for linux/arm/v7) and Go for `scripts/compare.sh` and `scripts/bench.sh`, which
-  run the old Go binary next to the Rust one.
+  build the old Go binary from the `go` branch and run it next to the Rust one.
 - `luacheck` for the plugin (`brew install luacheck` or `luarocks install luacheck`).
 - Optional: KOReader on a desktop or device to try UI changes. There is no KOReader in CI.
 
