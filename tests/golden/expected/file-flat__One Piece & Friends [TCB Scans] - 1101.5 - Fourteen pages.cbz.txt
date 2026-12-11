@@ -1,0 +1,23 @@
+001.png method=0
+002.png method=0
+003.png method=0
+004.png method=0
+005.png method=0
+006.png method=0
+007.png method=0
+008.png method=0
+009.png method=0
+010.png method=0
+011.png method=0
+012.png method=0
+013.png method=0
+014.png method=0
+ComicInfo.xml method=8
+<?xml version="1.0" encoding="UTF-8"?>
+<ComicInfo>
+  <Series>One Piece &amp; Friends</Series>
+  <Number>1101.5</Number>
+  <Title>Fourteen pages</Title>
+  <PageCount>14</PageCount>
+  <Web>https://tcbonepiecechapters.com/chapters/2/op-2</Web>
+</ComicInfo>

@@ -1,0 +1,22 @@
+[
+  {
+    "source": "en.tcbscans",
+    "mangaKey": "/mangas/5/one-piece",
+    "chapterKey": "/chapters/1/op-1",
+    "relPath": "One Piece \u0026 Friends [TCB Scans] - 1100.0 - Every format_ what_.cbz",
+    "title": "One Piece \u0026 Friends",
+    "pages": 7,
+    "bytes": 2334764,
+    "ts": 0
+  },
+  {
+    "source": "en.tcbscans",
+    "mangaKey": "/mangas/5/one-piece",
+    "chapterKey": "/chapters/2/op-2",
+    "relPath": "One Piece \u0026 Friends/1101.5 - Fourteen pages.cbz",
+    "title": "One Piece \u0026 Friends",
+    "pages": 14,
+    "bytes": 1320353,
+    "ts": 0
+  }
+]

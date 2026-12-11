@@ -11,14 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal -c clippy,rustfmt \
+            -t armv7-unknown-linux-musleabihf,arm-unknown-linux-musleabi,aarch64-unknown-linux-musl,x86_64-unknown-linux-musl
+      - uses: mlugg/setup-zig@v2
+      - uses: taiki-e/install-action@v2
         with:
-          go-version-file: go.mod
+          tool: cargo-zigbuild
 
       - name: Test
         run: |
-          go vet ./...
-          go test ./...
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
 
       - name: Lint plugin
         run: |
@@ -35,6 +41,11 @@ jobs:
             find stage/kinkoku.koplugin/bin -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -rf {} +
             (cd stage && zip -qr "../dist/kinkoku-$arch.koplugin.zip" kinkoku.koplugin)
           done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinkoku-${{ env.VERSION }}
+          path: dist/*.zip
 
       - name: Release
         if: github.ref_name == github.event.repository.default_branch

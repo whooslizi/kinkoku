@@ -1,0 +1,1 @@
+{"error":"usage: download \u003csrc\u003e \u003cmangaKey\u003e \u003cchapterKey...\u003e --out \u003cfolder\u003e [--eink] [--dither] [--maxw N --maxh N] [--conc N] [--flat] [--source-tag]"}

@@ -1,0 +1,10 @@
+[package]
+name = "kinkoku-cbz"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+miniz_oxide = "0.8"
+crc32fast = "1"
+chrono.workspace = true

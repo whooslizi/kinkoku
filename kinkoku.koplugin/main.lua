@@ -135,16 +135,23 @@ function Kinkoku:run(args, text, on_progress)
     UIManager:show(trap)
     local msg = box(text .. "\n" .. _("Tap to cancel"))
     UIManager:forceRePaint()
-    local shown = text
+    local shown, progress = text, text
+    local show_logs = self:setting("show_logs", false)
     local ticker
     if on_progress then
         ticker = function()
-            local last
+            local last, tail = nil, {}
             for line in (read_file(err_file) or ""):gmatch("[^\n]+") do
                 if line:sub(1, 1) == "{" then last = line end
+                if show_logs then
+                    table.insert(tail, line)
+                    if #tail > 4 then table.remove(tail, 1) end
+                end
             end
-            local new_text = last and on_progress(last)
-            if new_text and new_text ~= shown then
+            progress = last and on_progress(last) or progress
+            local new_text = progress
+            if #tail > 0 then new_text = new_text .. "\n\n" .. table.concat(tail, "\n") end
+            if new_text ~= shown then
                 local next_msg = box(new_text .. "\n" .. _("Tap to cancel"))
                 UIManager:close(msg)
                 msg, shown = next_msg, new_text
@@ -729,9 +736,18 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
         if not self:setting("manga_folders", true) then table.insert(args, "--flat") end
         if self:setting("source_tag", false) then table.insert(args, "--source-tag") end
 
+        local net_done = false
         local r, err = self:run(args, _("Downloading…"), function(line)
             local ok, p = pcall(JSON.decode, line)
-            if ok and type(p) == "table" and p.p then
+            if not ok or type(p) ~= "table" then return end
+            -- "net":"done" is on the line printed once the last byte has arrived and on every line
+            -- after it, so the ticker sees it even when it only reads the last line. What follows
+            -- (image conversion, writing the CBZ) needs no network.
+            if p.net == "done" and not net_done then
+                net_done = true
+                self:restoreWifi(wifi_was_on)
+            end
+            if p.p then
                 return T(_("Chapter %1/%2, page %3/%4"), index[p.ch] or "?", #keys, p.p, p.n)
             end
         end)
@@ -842,6 +858,7 @@ function Kinkoku:settingsItems()
         toggle("manga_folders", true, _("Save each manga in its own folder")),
         toggle("source_tag", false, _("Add the source to manga folder names")),
         toggle("wifi_off", true, _("Turn Wi-Fi off when done")),
+        toggle("show_logs", false, _("Show logs while downloading")),
         { text = _("View mode"), mandatory = self:setting("view_mode", "page") == "continuous" and _("Continuous") or _("Page by page"), callback = function()
             self:save("view_mode", self:setting("view_mode", "page") == "continuous" and "page" or "continuous")
             self:update(self.settings_menu, self:settingsItems())

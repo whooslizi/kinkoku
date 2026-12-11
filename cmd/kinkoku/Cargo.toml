@@ -1,0 +1,19 @@
+[package]
+name = "kinkoku"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kinkoku-abi.workspace = true
+kinkoku-source.workspace = true
+kinkoku-repo.workspace = true
+kinkoku-store.workspace = true
+kinkoku-cbz.workspace = true
+kinkoku-eink.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+chrono.workspace = true
+# already in the tree through rustls; used for SHA-1 in chapter file names
+ring = "0.17"
