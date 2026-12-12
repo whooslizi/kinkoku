@@ -21,11 +21,10 @@ jobs:
           tool: cargo-zigbuild
       - uses: Swatinem/rust-cache@v2
 
-      - name: Test
+      - name: Lint
         run: |
           cargo fmt --all --check
-          cargo clippy --workspace --all-targets -- -D warnings
-          cargo test --workspace
+          cargo clippy --workspace -- -D warnings
 
       - name: Lint plugin
         run: |

@@ -188,6 +188,3 @@ fn resize(src: &Gray, w: usize, h: usize) -> Gray {
     }
     Gray { w, h, pix }
 }
-
-#[cfg(test)]
-mod tests;

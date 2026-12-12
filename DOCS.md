@@ -147,22 +147,17 @@ chapter") in KOReader's `settings/kinkoku.lua`.
 - `kinkoku update --plugin <dir>` (Settings > Check for updates) downloads the zip for its own
   architecture from the latest release and replaces the plugin files.
 
-## Tests
+## Checks
 
-- `cargo test --workspace` is offline. `source/src/tests.rs` runs a real source
-  (`source/testdata/en.tcbscans.aix`) against a fake website.
-- `cargo test -p kinkoku -- --ignored` uses the network: installs three community sources,
-  searches, and downloads a chapter from each. Sites change, so failures here may not be kinkoku
-  bugs.
-- `scripts/compare.sh` runs every command of the Go and the Rust binary against `tests/fakesite`
-  (an offline HTTPS fake of the sites, the repo, GitHub and FlareSolverr) and diffs stdout, exit
-  codes, state files, CBZ pages and covers. `scripts/bench.sh` times the same (BENCH.md).
-- `luacheck kinkoku.koplugin` lints the plugin.
+- `cargo fmt --all --check` and `cargo clippy --workspace -- -D warnings` for the binary.
+- `luacheck kinkoku.koplugin` for the plugin.
+- There are no automated tests in the repo any more; the unit tests, the fake site and the
+  Go-vs-Rust comparison are in the git history (before the cleanup commit).
 
 ## Go compatibility
 
 The binary was ported from Go (kept on the `go` branch), and the Go version's output is the
-contract (`tests/golden/`).
+contract.
 Where Go behaved oddly, the Rust code does the same on purpose and says so with a `GO-COMPAT`
 comment:
 

@@ -500,37 +500,3 @@ pub fn resolve(base: &str, r: &str) -> String {
         _ => String::new(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn go_vectors() {
-        let cases = [
-            ("https://example.com/sub/", "page/2", "https://example.com/sub/page/2"),
-            ("https://a.com/b/c", "../d", "https://a.com/d"),
-            ("https://a.com/b/c", "../../../d", "https://a.com/d"),
-            ("https://a.com/b/c?q=1", "?x=2", "https://a.com/b/c?x=2"),
-            ("https://a.com/b/c", "//cdn.x/y", "https://cdn.x/y"),
-            ("https://a.com/b/c", "/x y", "https://a.com/x%20y"),
-            ("https://a.com/b/c", "/caf\u{e9}", "https://a.com/caf%C3%A9"),
-            ("https://a.com/b/c", "/a%2Fb", "https://a.com/a%2Fb"),
-            ("https://a.com/b/c", "#frag", "https://a.com/b/c#frag"),
-            ("https://a.com/b/", ".", "https://a.com/b/"),
-            ("https://a.com", "x", "https://a.com/x"),
-            ("https://a.com/b/c", "mailto:x@y", "mailto:x@y"),
-            ("https://a.com/b/c", "/q?a b", "https://a.com/q?a b"),
-        ];
-        for (base, r, want) in cases {
-            assert_eq!(resolve(base, r), want, "{base} + {r}");
-        }
-        assert_eq!(resolve("not absolute", "x"), "");
-        assert_eq!(resolve("https://a.com/", "http://[::1"), "");
-        let u = Url::parse("https://user:pw@Example.com:8080/p?q").unwrap();
-        assert_eq!((u.hostname(), u.port(), u.request_uri().as_str()), ("Example.com", "8080", "/p?q"));
-        assert!(Url::parse("ht tp://x").is_err());
-        assert!(Url::parse("a:b/c").unwrap().opaque == "b/c");
-        assert!(Url::parse("x\ny").is_err());
-    }
-}

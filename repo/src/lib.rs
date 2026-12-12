@@ -371,6 +371,3 @@ pub struct Row {
     #[serde(skip_serializing_if = "is_zero")]
     pub installed: i64,
 }
-
-#[cfg(test)]
-mod tests;

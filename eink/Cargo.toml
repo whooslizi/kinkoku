@@ -14,5 +14,3 @@ png = "0.18"
 gif = "0.14"
 image-webp = "0.2"
 
-[dev-dependencies]
-jpeg-encoder = "0.7"

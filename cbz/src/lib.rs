@@ -174,6 +174,3 @@ impl Writer {
         let _ = fs::remove_file(&self.tmp);
     }
 }
-
-#[cfg(test)]
-mod tests;

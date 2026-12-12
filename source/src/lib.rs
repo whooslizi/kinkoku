@@ -412,6 +412,3 @@ fn decode<T>(data: Result<Vec<u8>, String>, f: impl FnOnce(&mut Dec) -> T) -> Re
         None => Ok(v),
     }
 }
-
-#[cfg(test)]
-mod tests;

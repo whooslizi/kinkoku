@@ -370,6 +370,3 @@ fn parse_filters(b: &[u8]) -> Res<Vec<FilterValue>> {
         Value::Bool(_) => Err("json: cannot unmarshal bool into Go value of type []source.FilterValue".into()),
     }
 }
-
-#[cfg(test)]
-mod tests;

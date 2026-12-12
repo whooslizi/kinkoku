@@ -1,7 +1,7 @@
 # Go vs Rust benchmark
 
-`scripts/bench.sh` runs the last Go build and the Rust build against the offline fake site
-(`tests/fakesite`) in Linux containers. Each command runs 5 times; the tables show medians.
+A benchmark script (since removed, see the git history) ran the last Go build and the Rust build
+against an offline fake site in Linux containers. Each command runs 5 times; the tables show medians.
 
 - **wall, user+sys, peak RSS**: busybox `time -v` around the binary.
 - **requests**: HTTP requests the fake site served.
@@ -11,8 +11,6 @@
   numbers are slower than real hardware and RSS includes the emulator's own memory; both binaries
   pay the same overhead, so compare the columns, not the absolute values.
 - The downloads are the 14-page bench chapter (1600x2400 JPEGs) at the default 1072x1448, `--conc 2`.
-
-Run it again with `scripts/bench.sh` (needs docker with qemu, cargo-zigbuild, Go and python3).
 
 ## armv7 (the Kindle Basic 11's architecture)
 

@@ -29,8 +29,6 @@ Requirements:
 - Rust stable (rustup), plus `rustup target add armv7-unknown-linux-musleabihf
   arm-unknown-linux-musleabi aarch64-unknown-linux-musl x86_64-unknown-linux-musl` and
   [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) with zig for release builds.
-- Docker (with qemu for linux/arm/v7) and Go for `scripts/compare.sh` and `scripts/bench.sh`, which
-  build the old Go binary from the `go` branch and run it next to the Rust one.
 - `luacheck` for the plugin (`brew install luacheck` or `luarocks install luacheck`).
 - Optional: KOReader on a desktop or device to try UI changes. There is no KOReader in CI.
 
@@ -60,7 +58,6 @@ cmd/kinkoku/src/
   update.rs      self-update from GitHub releases (RELEASES_URL)
   logs.rs        logs/error.log and logs/crash.log
   trace.rs       KINKOKU_TRACE output
-  tests.rs       unit tests, plus the live e2e test (#[ignore])
 repo/            source lists (repos.json) and installed sources (sources/<id>/)
 source/          loads one source: lazy wasmi module, calls exports, postcard models, settings
 abi/             host functions the wasm imports: std, net, html, defaults, canvas, postcard codec;
@@ -68,16 +65,12 @@ abi/             host functions the wasm imports: std, net, html, defaults, canv
 store/           write_atomic/write_json/read_json, Go-compatible JSON and URLs, cookie jar, index
 cbz/             .cbz writer and reader (zip), ComicInfo.xml, file-name sanitizing for FAT32
 eink/            image decoding, float32 Catmull-Rom resize, 16-level 4-bit PNG, JPEG covers
-tests/fakesite/  offline HTTPS fake of the sites, the repo, GitHub and FlareSolverr
-tests/golden/    the scenario compare.sh runs, and the recorded Go output
 kinkoku.koplugin/
   main.lua       the whole plugin
   kinkoku_l10n.lua  Vietnamese translations; English strings are the keys
   _meta.lua      plugin name and description
 scripts/
   build.sh       cross-compiles the four architectures into kinkoku.koplugin/bin/<arch>/
-  compare.sh     Go vs Rust output on the fake site
-  bench.sh       Go vs Rust timings (BENCH.md)
   migrate-rakuyomi.py  one-off migration from Rakuyomi (see docs/migration.md)
 .github/workflows/release.yml  clippy, test, luacheck, build, release
 ```
@@ -159,8 +152,7 @@ General:
 
 Rust:
 
-- `cargo fmt --all --check`, `cargo clippy --workspace --all-targets` and `cargo test --workspace`
-  must be clean.
+- `cargo fmt --all --check` and `cargo clippy --workspace -- -D warnings` must be clean.
 - Write state with `kinkoku_store::write_atomic` / `write_json` (temp file + rename). A Kindle can
   lose power at any moment.
 - Downloads go to FAT32: file names through `kinkoku_cbz::sanitize` (it also caps byte length),
@@ -203,8 +195,7 @@ Lua (plugin):
 3. Return `out(&value)` (JSON as Go's encoder wrote it; struct fields keep their order, maps are
    sorted) with empty `Vec`s rather than `None` for lists, or an `Err(String)`.
 4. Add the command to `USAGE`, the README's CLI block and the table above.
-5. Test it in `cmd/kinkoku/src/tests.rs`, directly or through `run(&argv)` as the e2e test does,
-   and add a step to `tests/golden/scenario.sh` if Go had the command.
+5. Try it against a real source with a throwaway `KINKOKU_DATA` (section 2).
 
 ### Add or fix a host function (source ABI)
 
@@ -212,9 +203,7 @@ Lua (plugin):
    its return values and error codes exactly; sources depend on them.
 2. Implement it in the module's file in `abi/src/` and register it in that module's `link` with
    `host_fn!`.
-3. Add a test in `abi/src/tests.rs` (the `Guest` helper calls host functions without a real
-   source).
-4. Update the status table in `docs/abi.md`.
+3. Update the status table in `docs/abi.md`.
 
 Imports that aren't implemented are linked to stubs that log `unimplemented: module.name` and
 return -1. Sources importing the `js` module are marked unsupported at install time and never run.
@@ -222,8 +211,8 @@ return -1. Sources importing the `js` module are marked unsupported at install t
 ### Change the source models
 
 Check the struct in aidoku-rs first, then mirror its field order in `source/src/models.rs` in both
-`encode` and `decode`. `source/src/tests.rs` round-trips them and runs a real source against a
-fake site, which catches most wire mistakes.
+`encode` and `decode`, then run a real source through `search`, `manga` and `download`: wire
+mistakes show up as decode errors.
 
 ### Add a plugin screen or menu item
 
@@ -243,36 +232,21 @@ or the specific call; the binary itself never reads KOReader's settings.
 ### Change downloads or images
 
 `cmd/kinkoku/src/download.rs` drives the two phases; `eink` processes pages; `cbz` writes the
-archive. Measure before and after with `KINKOKU_TRACE=1` (CPU, network phase, peak RSS) and
-`scripts/bench.sh`, including a long webtoon chapter. Keep the network/CPU split and the
-`{"net":"done"}` line, the `.cbz.tmp` + rename and the SIGTERM cleanup. Run `scripts/compare.sh`:
-pages must stay identical to Go's (one gray level is allowed for JPEG sources only).
+archive. Measure before and after with `KINKOKU_TRACE=1` (CPU, network phase, peak RSS),
+including a long webtoon chapter. Keep the network/CPU split and the `{"net":"done"}` line, the
+`--one-pass` mode, the `.cbz.tmp` + rename and the SIGTERM cleanup.
 
-## 7. Testing
+## 7. Checks
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets && cargo test --workspace   # offline
+cargo clippy --workspace -- -D warnings
 luacheck kinkoku.koplugin
-scripts/build.sh                     # all four architectures must build
-scripts/compare.sh                   # Go vs Rust on the fake site; needs docker and Go
-cargo test -p kinkoku -- --ignored   # optional: live sites, may fail for reasons outside kinkoku
+scripts/build.sh                     # all four architectures must build (CI does this on every push)
 ```
 
-What the tests cover:
-
-| test | covers |
-|---|---|
-| `abi/src/tests.rs` | each host module, postcard codec, date parsing, HTML rendering and entities checked against Go |
-| `source/src/tests.rs` | a real source (`source/testdata/en.tcbscans.aix`) against a fake website, model coding |
-| `repo/src/tests.rs` | adding a list, installing, `refresh` picking up list changes, `update` installing a newer version |
-| `store/src/tests.rs` | atomic writes, cookies, index, Go's JSON error messages |
-| `cbz/`, `eink/` | names, ComicInfo, zip dates, image sizes and palettes, gray conversion and JPEG encoding checked against Go |
-| `cmd/kinkoku/src/tests.rs` | arguments, `index move` and `rm`, plugin zip install; `e2e` (ignored) uses live community sources |
-| `scripts/compare.sh` | every command, Go and Rust side by side on `tests/fakesite` |
-
-Tests must not use the network unless they are `#[ignore]`d. Use a local listener or a fake
-`Client`, and a temporary directory for data folders.
+There are no automated tests in the repo; they were removed in the cleanup commit and are in the
+git history. Try changes against real sources with a throwaway `KINKOKU_DATA`.
 
 ## 8. Running on a device
 
@@ -306,17 +280,15 @@ Debugging:
 ## 10. Licensing
 
 kinkoku follows AidokuRunner, which is source-available and asks that derivatives not be
-redistributed. Releases should have the permission of its author (Skittyblock). The test fixture
-`source/testdata/en.tcbscans.aix` has its own `NOTICE`.
+redistributed. Releases should have the permission of its author (Skittyblock).
 
 ## 11. Checklist before you finish
 
-- [ ] `cargo fmt --all --check`, `cargo clippy --workspace --all-targets` and
-      `cargo test --workspace` are clean.
+- [ ] `cargo fmt --all --check` and `cargo clippy --workspace -- -D warnings` are clean.
 - [ ] `luacheck kinkoku.koplugin` passes.
 - [ ] `scripts/build.sh` builds all four architectures.
 - [ ] New UI strings have Vietnamese entries.
-- [ ] New host functions have a test and a row in `docs/abi.md`.
+- [ ] New host functions have a row in `docs/abi.md`.
 - [ ] New commands or flags are in `USAGE`, the README and section 4 here.
 - [ ] UI changes were tried in KOReader, or the PR says they weren't.
 - [ ] No emoji, no restating comments, no new dependencies.

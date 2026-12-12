@@ -10,6 +10,3 @@ kinkoku-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
-
-[dev-dependencies]
-kinkoku-cbz.workspace = true

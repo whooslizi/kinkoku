@@ -3,7 +3,7 @@
 
 use html5ever::interface::{ElementFlags, NodeOrText, QuirksMode, TreeSink};
 use html5ever::tendril::{StrTendril, TendrilSink};
-use html5ever::{Attribute, LocalName, Namespace, QualName, local_name, namespace_url, ns};
+use html5ever::{Attribute, QualName, local_name, ns};
 use std::borrow::Cow;
 use std::cell::{Ref, RefCell};
 
@@ -340,8 +340,3 @@ pub fn qual(dom: &Dom, id: Id) -> QualName {
 pub fn body() -> QualName {
     QualName::new(None, ns!(html), local_name!("body"))
 }
-
-#[allow(dead_code)]
-fn _types(_: LocalName, _: Namespace) {}
-#[allow(unused_imports)]
-use namespace_url as _;

@@ -106,15 +106,12 @@ Cloudflare/DDoS-Guard 403/503 challenges) and `KINKOKU_LANG` (preferred source l
 ## Build and test
 
 ```sh
-cargo test --workspace                     # unit tests (offline)
-cargo test -p kinkoku -- --ignored         # live: install 3 sources, search, download a chapter each
+cargo fmt --all --check && cargo clippy --workspace -- -D warnings
 luacheck kinkoku.koplugin
 scripts/build.sh                           # builds kinkoku.koplugin/bin/{armv6,armv7,arm64,x64}/kinkoku
-scripts/compare.sh                         # the Go and Rust binaries against an offline fake site
-scripts/bench.sh                           # the same, timed (see BENCH.md)
 ```
 
-Every push to the default branch runs the tests, builds all architectures and publishes a GitHub
+Every push to the default branch runs the checks, builds all architectures and publishes a GitHub
 release with one `kinkoku-<arch>.koplugin.zip` per architecture.
 
 ## Rust migration
@@ -140,9 +137,10 @@ Why?
 
 How we kept it honest:
 
-- The Go output was recorded first (`tests/golden/`), and `scripts/compare.sh` runs both binaries
-  through every command against an offline fake site: same JSON, same state files, same CBZ
-  layout, same pages.
+- The Go output was recorded first, and a comparison script ran both binaries through every
+  command against an offline fake site: same JSON, same state files, same CBZ layout, same
+  pages. (The tests and that harness were removed later to keep the repo small; they are in the
+  git history.)
 - Pages decoded from JPEG may differ by one gray level at most: the JPEG decoder's inverse DCT
   is not Go's. PNG, GIF and WebP pages, and covers, are pixel-identical.
 - Odd Go behaviors were kept on purpose and marked `GO-COMPAT` in the code; DOCS.md lists them.
@@ -169,8 +167,7 @@ source name.
 - [AidokuRunner](https://github.com/Aidoku/AidokuRunner) by Skittyblock: kinkoku's source runner follows
   its behavior (how sources are loaded, the host import modules, encoding and error conventions).
 - [aidoku-rs](https://github.com/Aidoku/aidoku-rs) (MIT): the source SDK that defines the ABI.
-- [Aidoku Community sources](https://github.com/Aidoku-Community/sources) (MIT/Apache-2.0); one of them
-  is used as a test fixture (see `source/testdata/NOTICE`).
+- [Aidoku Community sources](https://github.com/Aidoku-Community/sources) (MIT/Apache-2.0).
 - [Rakuyomi](https://github.com/hanatsumi/rakuyomi) by hanatsumi, and its maintained fork
   [tachibana-shin/rakuyomi](https://github.com/tachibana-shin/rakuyomi): the KOReader manga plugin that
   showed Aidoku sources can run on e-readers, and the reference for kinkoku's download behavior.

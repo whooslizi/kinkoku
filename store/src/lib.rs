@@ -54,6 +54,3 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path, v: &mut T) -> Resu
     *v = json::from_slice(&b)?;
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

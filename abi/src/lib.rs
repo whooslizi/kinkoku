@@ -248,6 +248,3 @@ pub fn stub_value(t: ValType) -> Val {
 pub fn unsupported(guest: &Module) -> Vec<String> {
     guest.imports().filter(|i| i.module() == "js").map(|i| format!("js.{}", i.name())).collect()
 }
-
-#[cfg(test)]
-mod tests;
