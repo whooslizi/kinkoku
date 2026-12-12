@@ -6,15 +6,22 @@ set -eu
 cd "$(dirname "$0")/.."
 version=${1:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
 
+# Each arch gets its own target dir so the four builds run in parallel instead of queueing on
+# cargo's lock: the final fat-LTO step is single-threaded, so one build leaves cores idle.
 build() { # arch rust-target
-	KINKOKU_VERSION=$version KINKOKU_ARCH=$1 cargo zigbuild -q --release -p kinkoku --target "$2"
+	dir=target/build-$1
+	KINKOKU_VERSION=$version KINKOKU_ARCH=$1 CARGO_TARGET_DIR=$dir \
+		cargo zigbuild -q --release -p kinkoku --target "$2"
 	out=kinkoku.koplugin/bin/$1/kinkoku
 	mkdir -p "$(dirname "$out")"
-	cp "target/$2/release/kinkoku" "$out"
+	cp "$dir/$2/release/kinkoku" "$out"
 	printf '%-6s %s bytes\n' "$1" "$(wc -c < "$out" | tr -d ' ')"
 }
 
-build armv6 arm-unknown-linux-musleabi
-build armv7 armv7-unknown-linux-musleabihf
-build arm64 aarch64-unknown-linux-musl
-build x64 x86_64-unknown-linux-musl
+build armv6 arm-unknown-linux-musleabi & p1=$!
+build armv7 armv7-unknown-linux-musleabihf & p2=$!
+build arm64 aarch64-unknown-linux-musl & p3=$!
+build x64 x86_64-unknown-linux-musl & p4=$!
+status=0
+for p in $p1 $p2 $p3 $p4; do wait "$p" || status=1; done
+exit $status

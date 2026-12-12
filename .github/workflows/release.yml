@@ -19,6 +19,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-zigbuild
+      - uses: Swatinem/rust-cache@v2
 
       - name: Test
         run: |
