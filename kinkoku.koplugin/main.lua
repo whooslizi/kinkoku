@@ -735,6 +735,8 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
         if self:setting("dither", false) then table.insert(args, "--dither") end
         if not self:setting("manga_folders", true) then table.insert(args, "--flat") end
         if self:setting("source_tag", false) then table.insert(args, "--source-tag") end
+        -- with Wi-Fi staying on there is nothing to gain from fetching everything first
+        if not self:setting("wifi_off", true) then table.insert(args, "--one-pass") end
 
         local net_done = false
         local r, err = self:run(args, _("Downloading…"), function(line)
@@ -747,8 +749,10 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
                 net_done = true
                 self:restoreWifi(wifi_was_on)
             end
+            -- pages are counted twice: once as they arrive, then again as they are converted and saved
             if p.p then
-                return T(_("Chapter %1/%2, page %3/%4"), index[p.ch] or "?", #keys, p.p, p.n)
+                local label = net_done and _("Saving chapter %1/%2, page %3/%4") or _("Downloading chapter %1/%2, page %3/%4")
+                return T(label, index[p.ch] or "?", #keys, p.p, p.n)
             end
         end)
         self:restoreWifi(wifi_was_on)

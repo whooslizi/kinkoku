@@ -60,6 +60,8 @@ step download-usage download en.tcbscans /mangas/5/one-piece /chapters/1/op-1
 step download-cf-nosolver download en.tcbscans /mangas/5/one-piece /chapters/3/op-3 --out "$M" --eink
 KINKOKU_FLARESOLVERR=http://flare.test:8191/ step download-cf download en.tcbscans /mangas/5/one-piece /chapters/3/op-3 --out "$M" --eink
 step download-bench download en.tcbscans /mangas/5/one-piece /chapters/2/op-2 --out "$M" --eink --maxw 758 --maxh 1024 --conc 2
+# Go ignores the flag, so this checks that one pass writes what two passes (and Go) write.
+step download-one-pass download en.tcbscans /mangas/5/one-piece /chapters/1/op-1 /chapters/2/op-2 --out "$W/one-pass" --eink --conc 2 --one-pass=true
 step index-list index list
 step index-rm index rm "One Piece & Friends/1102.0 - Behind _Cloudflare_.cbz" --out "$M"
 step index-rm-missing index rm nope.cbz

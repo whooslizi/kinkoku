@@ -76,7 +76,7 @@ kinkoku search <src> <query> [--page N] [--filters JSON]
 kinkoku search-all <query>
 kinkoku listing <src> <listingId> [--page N]
 kinkoku manga <src> <mangaKey>
-kinkoku download <src> <mangaKey> <chapterKey...> --out <folder> [--eink] [--dither] [--maxw 1072 --maxh 1448] [--conc 2] [--flat] [--source-tag]
+kinkoku download <src> <mangaKey> <chapterKey...> --out <folder> [--eink] [--dither] [--maxw 1072 --maxh 1448] [--conc 2] [--flat] [--source-tag] [--one-pass]
 kinkoku index list | index rm <relPath> [--out <folder>] | index move <fromFolder> <toFolder>
 kinkoku settings get <src> [key] | settings set <src> <key> <value>
 kinkoku cookies import <cookies.txt> | cookies clear
@@ -86,6 +86,9 @@ kinkoku update [--plugin <dir>]
 Output is JSON on stdout; errors exit non-zero with `{"error": "..."}`. `download` prints progress
 lines `{"ch":"<chapterKey>","p":3,"n":20}` on stderr, then `{"net":"done"}` once every page has
 arrived (later lines carry `"net":"done"` too), and removes its partial `.cbz.tmp` on SIGTERM.
+With `--one-pass` each page is converted as soon as it arrives, as the Go version did: one
+progress count per page and no `{"net":"done"}` line. The plugin uses it when **Turn Wi-Fi off
+when done** is off.
 `KINKOKU_TRACE=1` adds `trace ...` lines on stderr: wall and CPU time per phase, HTTP requests,
 connections, bytes and peak memory.
 

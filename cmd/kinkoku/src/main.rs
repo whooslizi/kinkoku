@@ -69,7 +69,7 @@ fn parse_args(input: &[String]) -> Res<Args> {
         };
         if let Some((k, v)) = name.split_once('=') {
             a.flags.insert(k.into(), v.into());
-        } else if matches!(name, "eink" | "dither" | "flat" | "source-tag") {
+        } else if matches!(name, "eink" | "dither" | "flat" | "source-tag" | "one-pass") {
             a.flags.insert(name.into(), "true".into());
         } else if i + 1 < input.len() {
             a.flags.insert(name.into(), input[i + 1].clone());

@@ -4,6 +4,10 @@
 //! manga, every page list and every page of every requested chapter (at most --conc at a time)
 //! and the cover; it ends with a `{"net":"done"}` progress line. The CPU phase then runs
 //! process_page_image, the e-ink conversion and the CBZ writes, chapter by chapter.
+//!
+//! With --one-pass (the plugin's Wi-Fi-stays-on mode) there is no separate network phase: each
+//! page is fetched and converted by the same worker, as the Go version did, so network and CPU
+//! overlap and progress counts each page once.
 
 use crate::{App, Args, Out, Res, out, quote, trace};
 use kinkoku_abi::image::Img;
@@ -35,6 +39,7 @@ struct Opts {
     eink: bool,
     img: Options,
     conc: usize,
+    one_pass: bool,
 }
 
 #[derive(Default, Serialize)]
@@ -94,8 +99,12 @@ impl App {
         if max_w < 1 || max_h < 1 {
             return Err("--maxw and --maxh must be positive".into());
         }
-        let o =
-            Opts { eink: a.flag("eink") == "true", img: Options { max_w: max_w as usize, max_h: max_h as usize, dither: a.flag("dither") == "true" }, conc };
+        let o = Opts {
+            eink: a.flag("eink") == "true",
+            img: Options { max_w: max_w as usize, max_h: max_h as usize, dither: a.flag("dither") == "true" },
+            conc,
+            one_pass: a.flag("one-pass") == "true",
+        };
         cancel::install();
 
         let setup = trace::Phase::start("setup");
@@ -126,7 +135,7 @@ impl App {
         let jobs: Vec<(usize, usize)> = plans
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.ch.is_some() && !p.failed.load(Relaxed))
+            .filter(|(_, p)| !o.one_pass && p.ch.is_some() && !p.failed.load(Relaxed))
             .flat_map(|(ci, p)| (0..p.pages.len()).filter(|&pi| p.pages[pi].got.lock().unwrap().is_none()).map(move |pi| (ci, pi)))
             .collect();
         let cover = Mutex::new(None);
@@ -157,7 +166,9 @@ impl App {
                 });
             }
         });
-        progress(json!({"net": "done"}));
+        if !o.one_pass {
+            progress(json!({"net": "done"}));
+        }
         t.end();
 
         let t = trace::Phase::start("cpu");
@@ -175,7 +186,7 @@ impl App {
                     if flat { kinkoku_cbz::flat_name(&label, ch.number, &ch.title, &ch.key) } else { kinkoku_cbz::chapter_name(ch.number, &ch.title, &ch.key) };
                 let file = unique_name(&ix, src, &m.key, &manga_dir, &name, &ch.key) + ".cbz";
                 let rel = if manga_dir.is_empty() { file } else { format!("{manga_dir}/{file}") };
-                match write_chapter(&s, &m, &ch, p, &folder.join(&rel), o, &spill) {
+                match write_chapter(&s, &net, &m, &ch, p, &folder.join(&rel), o, &spill) {
                     Ok((pages, bytes)) => {
                         (r.rel_path, r.pages, r.bytes) = (rel.clone(), pages, bytes);
                         ix.put(Entry {
@@ -332,8 +343,10 @@ fn fetch(s: &Source, net: &Net, url: &str, ctx: Option<&[(String, String)]>) -> 
     Err(last)
 }
 
-/// Writes the chapter's CBZ: pages are processed conc at a time and written in order.
-fn write_chapter(s: &Source, m: &Manga, ch: &Chapter, p: &mut Plan, path: &Path, o: Opts, spill: &Spill) -> Res<(i64, i64)> {
+/// Writes the chapter's CBZ: pages are processed conc at a time and written in order. With
+/// --one-pass, pages not fetched yet are fetched here by the worker that converts them.
+#[allow(clippy::too_many_arguments)]
+fn write_chapter(s: &Source, net: &Net, m: &Manga, ch: &Chapter, p: &mut Plan, path: &Path, o: Opts, spill: &Spill) -> Res<(i64, i64)> {
     let n = p.pages.len();
     if p.failed.load(Relaxed) {
         // Report what Go would have: the first page that failed.
@@ -353,10 +366,14 @@ fn write_chapter(s: &Source, m: &Manga, ch: &Chapter, p: &mut Plan, path: &Path,
                     .iter_mut()
                     .map(|pg| {
                         let got = pg.got.get_mut().unwrap().take();
-                        let ctx = pg.ctx.as_deref();
+                        let (url, ctx) = (pg.url.as_str(), pg.ctx.as_deref());
                         sc.spawn(move || match got {
                             Some(Ok(g)) => cpu_page(s, g, ctx, o, spill),
                             Some(Err(e)) => Err(e),
+                            None if o.one_pass => fetch(s, net, url, ctx).and_then(|mut r| {
+                                let data = r.data.take().unwrap_or_default();
+                                cpu_page(s, Got::Fetched(Box::new(r), spill.put(data)?), ctx, o, spill)
+                            }),
                             None => Err("cancelled".into()),
                         })
                     })
@@ -367,7 +384,11 @@ fn write_chapter(s: &Source, m: &Manga, ch: &Chapter, p: &mut Plan, path: &Path,
                 let i = start + k;
                 let (data, ext) = page.map_err(|e| format!("page {}: {e}", i + 1))?;
                 w.add_page(&format!("{:03}.{ext}", i + 1), &data).map_err(|e| format!("page {}: {e}", i + 1))?;
-                progress(json!({"ch": ch.key, "n": n, "net": "done", "p": i + 1}));
+                if o.one_pass {
+                    progress(json!({"ch": ch.key, "n": n, "p": i + 1}));
+                } else {
+                    progress(json!({"ch": ch.key, "n": n, "net": "done", "p": i + 1}));
+                }
             }
         }
         Ok(())

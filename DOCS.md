@@ -91,10 +91,15 @@ works in two phases, so the radio is on only as long as it has to be:
    path relative to the download folder.
 
 Progress lines such as `{"ch":"<key>","p":3,"n":20}` go to stderr: first one per page fetched,
-then one per page written. The plugin reads them to show "Chapter 1/3, page 3/20". The line
+then one per page written. The plugin reads them to show "Downloading chapter 1/3, page 3/20",
+then "Saving chapter 1/3, page 3/20". The line
 `{"net":"done"}`, and the `"net":"done"` field on every line after it, tells the plugin the last
 byte has arrived; it then switches Wi-Fi back off (if it was off before), while the CPU phase
 runs.
+
+With `--one-pass` (passed by the plugin when **Turn Wi-Fi off when done** is off, since Wi-Fi
+stays on anyway) there is no separate network phase: each worker fetches a page and converts it
+right away, as the Go version did, so the two overlap and progress counts each page once.
 
 With `KINKOKU_TRACE=1`, every command also prints `trace phase=<setup|net|cpu|run> wall_ms= user_ms=
 sys_ms= requests= connections= bytes=` lines and a final `trace total ... maxrss_kb=` on stderr.

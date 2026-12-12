@@ -13,9 +13,12 @@
 ./data/sources/en.tcbscans/source.json
 ./flat/One Piece & Friends [TCB Scans] - 1100.0 - Every format_ what_.cbz
 ./flat/One Piece & Friends [TCB Scans] - 1101.5 - Fourteen pages.cbz
-./manga/One Piece & Friends/1100.0 - Every format_ what_.cbz
+./moved/One Piece & Friends/1100.0 - Every format_ what_.cbz
 ./moved/One Piece & Friends/1101.5 - Fourteen pages.cbz
 ./moved/One Piece & Friends/cover.jpg
+./one-pass/One Piece & Friends/1100.0 - Every format_ what_.cbz
+./one-pass/One Piece & Friends/1101.5 - Fourteen pages.cbz
+./one-pass/One Piece & Friends/cover.jpg
 ./plugin/bin/arm64/kinkoku.new
 ./plugin/main.lua
 ./raw/One Piece & Friends/1100.0 - Every format_ what_.cbz

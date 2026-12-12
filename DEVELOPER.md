@@ -118,7 +118,7 @@ Every command follows the same rules. The plugin depends on all of them.
 | `search-all <query>` | results from every supported source |
 | `listing <src> <listingId> [--page N]` | a manga page result |
 | `manga <src> <mangaKey>` | manga details, chapters, and the local index entries |
-| `download <src> <manga> <chapter...> --out <dir> [--eink] [--dither] [--maxw --maxh] [--conc N] [--flat] [--source-tag]` | per-chapter results; progress `{"ch","p","n"}`, then `{"net":"done"}`, on stderr |
+| `download <src> <manga> <chapter...> --out <dir> [--eink] [--dither] [--maxw --maxh] [--conc N] [--flat] [--source-tag] [--one-pass]` | per-chapter results; progress `{"ch","p","n"}`, then `{"net":"done"}`, on stderr (`--one-pass`: one line per page, no `net`) |
 | `index list` / `index rm <rel> [--out]` / `index move <from> <to>` | the download index |
 | `settings get <src> [key]` / `settings set <src> <key> <value>` | source settings (`defaults.json`) |
 | `cookies import <file>` / `cookies clear` | Netscape cookies.txt import |
