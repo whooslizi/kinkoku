@@ -42,7 +42,7 @@ jobs:
             (cd stage && zip -qr "../dist/kinkoku-$arch.koplugin.zip" kinkoku.koplugin)
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kinkoku-${{ env.VERSION }}
           path: dist/*.zip
