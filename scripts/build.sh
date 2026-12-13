@@ -10,7 +10,8 @@ version=${1:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
 # cargo's lock: the final fat-LTO step is single-threaded, so one build leaves cores idle.
 build() { # arch rust-target
 	dir=target/build-$1
-	KINKOKU_VERSION=$version KINKOKU_ARCH=$1 CARGO_TARGET_DIR=$dir \
+	# own zigbuild cache: parallel runs race creating the same ar/ranlib symlinks ("File exists")
+	KINKOKU_VERSION=$version KINKOKU_ARCH=$1 CARGO_TARGET_DIR=$dir CARGO_ZIGBUILD_CACHE_DIR=$dir/zigbuild \
 		cargo zigbuild -q --release -p kinkoku --target "$2"
 	out=kinkoku.koplugin/bin/$1/kinkoku
 	mkdir -p "$(dirname "$out")"

@@ -736,7 +736,7 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
         if not self:setting("manga_folders", true) then table.insert(args, "--flat") end
         if self:setting("source_tag", false) then table.insert(args, "--source-tag") end
         -- with Wi-Fi staying on there is nothing to gain from fetching everything first
-        if not self:setting("wifi_off", true) then table.insert(args, "--one-pass") end
+        if not self:setting("wifi_off", false) then table.insert(args, "--one-pass") end
 
         local net_done = false
         local r, err = self:run(args, _("Downloading…"), function(line)
@@ -775,7 +775,7 @@ function Kinkoku:download(src_id, manga_key, keys, opts)
 end
 
 function Kinkoku:restoreWifi(was_on)
-    if not was_on and self:setting("wifi_off", true) and Device:hasWifiToggle() and NetworkMgr:isWifiOn() then
+    if not was_on and self:setting("wifi_off", false) and Device:hasWifiToggle() and NetworkMgr:isWifiOn() then
         NetworkMgr:turnOffWifi()
     end
 end
@@ -861,7 +861,7 @@ function Kinkoku:settingsItems()
         toggle("dither", false, _("Dithering")),
         toggle("manga_folders", true, _("Save each manga in its own folder")),
         toggle("source_tag", false, _("Add the source to manga folder names")),
-        toggle("wifi_off", true, _("Turn Wi-Fi off when done")),
+        toggle("wifi_off", false, _("Turn Wi-Fi off when done")),
         toggle("show_logs", false, _("Show logs while downloading")),
         { text = _("View mode"), mandatory = self:setting("view_mode", "page") == "continuous" and _("Continuous") or _("Page by page"), callback = function()
             self:save("view_mode", self:setting("view_mode", "page") == "continuous" and "page" or "continuous")
@@ -1027,7 +1027,7 @@ function Kinkoku:onReaderReady()
         self.ui:handleEvent(Event:new("InitScrollPageStates"))
     end
     local zoom = self:setting("zoom_mode", "page")
-    if self.ui.paging and self.ui.zoom and self.ui.zoom.zoom_mode ~= zoom then
+    if self.ui.paging and self.ui.zooming and self.ui.zooming.zoom_mode ~= zoom then
         self.ui:handleEvent(Event:new("SetZoomMode", zoom))
     end
 end
