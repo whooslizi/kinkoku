@@ -20,6 +20,7 @@ local Trapper = require("ui/trapper")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
+local util = require("util")
 local T = require("ffi/util").template
 local _ = require("kinkoku_l10n")
 
@@ -856,6 +857,15 @@ function Kinkoku:showDownloadedManga(manga, entries)
     menu = self:show(manga, items)
 end
 
+-- Decimal GB, like iOS. The download folder may not exist yet, so fall back to its parent.
+function Kinkoku:storageText()
+    local folder = self:folder()
+    local d = util.diskUsage(folder)
+    if not (d and d.total) then d = util.diskUsage(folder:match("^(.+)/[^/]*$") or "/") end
+    if not (d and d.total and d.used) or d.total == 0 then return "" end
+    return T(_("%1 GB of %2 GB used"), string.format("%.1f", d.used / 1e9), string.format("%.1f", d.total / 1e9))
+end
+
 function Kinkoku:settingsItems()
     local function toggle(key, default, label)
         local on = self:setting(key, default)
@@ -866,6 +876,7 @@ function Kinkoku:settingsItems()
     end
     return {
         { text = _("Download folder"), mandatory = self:folder(), callback = function() self:chooseFolder() end },
+        { text = _("Storage"), mandatory = self:storageText() },
         toggle("eink", true, _("E-ink page optimization")),
         toggle("dither", false, _("Dithering")),
         toggle("manga_folders", true, _("Save each manga in its own folder")),
