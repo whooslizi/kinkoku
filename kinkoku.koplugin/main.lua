@@ -613,13 +613,21 @@ function Kinkoku:rememberChapters(src_id, manga)
     self:save("chapter_order", all)
 end
 
-function Kinkoku:showManga(src, key)
+-- showManga opens a manga's chapter list; with focus_key, on the page holding that chapter.
+function Kinkoku:showManga(src, key, focus_key)
     self:online(function()
         local r, err = self:run({ "manga", src.id, key }, _("Loading…"))
         if not r then return err end
         self:rememberChapters(src.id, r.manga)
         self.current = { src = src, manga = r.manga, downloaded = list(r.downloaded), cover = str(r.coverPath), selected = {} }
-        self.current.menu = self:show(r.manga.title, self:mangaItems(), { subtitle = _("Tap a chapter to read it, hold to select several") })
+        local items = self:mangaItems()
+        self.current.menu = self:show(r.manga.title, items, { subtitle = _("Tap a chapter to read it, hold to select several") })
+        for i, item in ipairs(items) do
+            if focus_key and item.chapter_key == focus_key then
+                self.current.menu:switchItemTable(nil, items, i)
+                break
+            end
+        end
     end)
 end
 
@@ -653,6 +661,7 @@ function Kinkoku:mangaItems()
         local state = (rel and _("downloaded")) or (c.locked == true and _("locked")) or (cur.selected[c.key] and _("selected")) or nil
         table.insert(items, {
             text = chapter_label(c),
+            chapter_key = c.key,
             mandatory = state,
             bold = cur.selected[c.key] or nil,
             callback = function()
@@ -1050,8 +1059,7 @@ local function next_chapter(order, key)
     end
 end
 
--- onChapterEnd opens the next chapter, downloading it first if needed. When the next chapter isn't
--- known yet, it asks the source, which may have published new ones.
+-- onChapterEnd asks whether to go back to the chapter list or on to the next chapter.
 function Kinkoku:onChapterEnd(rel)
     local bin = self:binary()
     if not bin then return false end
@@ -1067,6 +1075,31 @@ function Kinkoku:onChapterEnd(rel)
         by_key[e.source .. "|" .. e.mangaKey .. "|" .. e.chapterKey] = e
     end
     if not current then return false end
+    local dialog
+    dialog = ButtonDialog:new{
+        title = _("End of chapter"),
+        buttons = { {
+            { text = _("Back to chapter list"), callback = function()
+                UIManager:close(dialog)
+                local name = current.source
+                for __, e in ipairs(self:library()) do
+                    if e.source == current.source and e.key == current.mangaKey then name = e.source_name end
+                end
+                self:showManga({ id = current.source, name = name }, current.mangaKey, current.chapterKey)
+            end },
+            { text = _("Next chapter"), callback = function()
+                UIManager:close(dialog)
+                self:nextChapter(current, by_key)
+            end },
+        } },
+    }
+    UIManager:show(dialog)
+    return true
+end
+
+-- nextChapter opens the chapter after current, downloading it first if needed. When it isn't known
+-- yet, it asks the source, which may have published new ones.
+function Kinkoku:nextChapter(current, by_key)
     local manga_id = current.source .. "|" .. current.mangaKey
     local wifi_was_on = NetworkMgr:isWifiOn()
     local function open(next_ch)
@@ -1083,7 +1116,7 @@ function Kinkoku:onChapterEnd(rel)
     local next_ch = next_chapter(self:setting("chapter_order", {})[manga_id], current.chapterKey)
     if next_ch then
         open(next_ch)
-        return true
+        return
     end
     self:online(function()
         local r, err = self:run({ "manga", current.source, current.mangaKey }, _("Looking for the next chapter…"))
@@ -1097,7 +1130,6 @@ function Kinkoku:onChapterEnd(rel)
         end
         UIManager:nextTick(function() open(next_ch) end)
     end)
-    return true
 end
 
 return Kinkoku
